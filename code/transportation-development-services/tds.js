@@ -192,7 +192,7 @@ $(document).on("knack-view-render.view_2918", function(event, page) {
 });
 // create large Start Assessment button on the TDS Customer Portal - Services page for TDA
 $(document).on("knack-view-render.view_3701", function(event, page) {
-  largeSubmitButton("start-wvr", "view_3701", `${APP_URL}#transportation-development-assessment/`, "arrow-right", "Start Assessment");
+  largeSubmitButton("start-tda", "view_3701", `${APP_URL}#transportation-development-assessment/`, "arrow-right", "Start Assessment");
 });
 
 /**********************************************************/
