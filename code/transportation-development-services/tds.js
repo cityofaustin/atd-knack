@@ -1522,3 +1522,53 @@ $(document).on("knack-view-render.view_1591", function (event, scene) {
   $(window).on('hashchange', injectFooter);
 
 })();
+
+/************************************************/
+/********** Vendor Accessibility Fixes **********/
+/************************************************/
+// Delete Button Accessibility
+function labelChoiceCloseButtons() {
+  // Connection field selection "x" (Chosen multi-select)
+  $('a.search-choice-close:not([aria-label])').each(function () {
+    var $x = $(this);
+    var choiceText = $.trim($x.siblings('span').first().text()) ||
+                     $.trim($x.closest('.search-choice').text());
+    var label = choiceText ? 'Remove ' + choiceText : 'Remove selection';
+    // Buttonify and label Choice "x"
+    $x.attr({ 'role': 'button', 'aria-label': label, 'title': label });
+  });
+}
+
+$(document).on('knack-page-render.any', function () {
+  // Close Modal delete buttons
+  $('button.delete.close-modal').attr('aria-label', 'Close Modal');
+
+  // Page Rule Message delete buttons on page/scene
+  $('button.delete:not(.close-modal)').attr('aria-label', 'Close Message');
+
+  // Selections already present (edit forms or inline table edits with saved values)
+  labelChoiceCloseButtons();
+});
+
+// Dynamically label selections added after scene render
+new MutationObserver(function () {
+  if ($('a.search-choice-close:not([aria-label])').length) {
+    labelChoiceCloseButtons();
+  }
+}).observe(document.body, { childList: true, subtree: true });
+
+// Since we role="button" we allow Space to activate it instead of scrolling; responds to Enter by default
+$(document).on('keydown', 'a.search-choice-close', function (e) {
+  if (e.key === ' ' || e.key === 'Spacebar') {
+    e.preventDefault();
+    $(this).trigger('click');
+  }
+});
+
+// Hide sort link from Screen Readers on Announcement Tables and remove from Tab focus
+$(document).on('knack-page-render.any', function() {
+  $('a.kn-sort[href="#field_1432|asc"]').attr({
+    'aria-hidden': 'true',
+    'tabindex': '-1'
+  });
+});
