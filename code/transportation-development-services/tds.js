@@ -190,6 +190,10 @@ $(document).on("knack-view-render.view_3254", function(event, page) {
 $(document).on("knack-view-render.view_2918", function(event, page) {
   largeSubmitButton("start-wvr", "view_2918", `${APP_URL}#wvr-start/`, "arrow-right", "Start Request");
 });
+// create large Start Assessment button on the TDS Customer Portal - Services page for TDA
+$(document).on("knack-view-render.view_3701", function(event, page) {
+  largeSubmitButton("start-tda", "view_3701", `${APP_URL}#transportation-development-assessment/`, "arrow-right", "Start Assessment");
+});
 
 /**********************************************************/
 /*** Disable Large Trigger buttons from being Clickable ***/
@@ -318,6 +322,15 @@ const BREADCRUMB_SCENES = [
   'scene_824', // Edit Attachments page
   'scene_821', // SIF Worksheet Submittal Confirmation page
   'scene_822', // SIF Worksheet Submittal Completed Documents page
+
+  // TDA Assessment
+  'scene_1109', // TDA Project Information page
+  'scene_1110', // TDA Add Documentation page
+  'scene_1111', // TDA Submit page
+  'scene_1112', // TDA Confirmation page
+  'scene_1113', // TDA Completed Documents page
+  'scene_1114', // TDA Edit Information page
+  'scene_1115', // TDA Edit Attachments page
 ];
 
 BREADCRUMB_SCENES.forEach(scene => {
@@ -1453,6 +1466,7 @@ $(document).on("knack-view-render.view_1591", function (event, scene) {
     '#services/zoning-transportation-analysis/',                     // scene_586
     '#services/street-impact-fee-worksheet/',                        // scene_587
     '#services/tpw-waiver/',                                         // scene_831
+    '#services/development-assessment/',                             // scene_1120
   ];
 
   // Our structured Footer HTML consisting of the COA Brand, the Privacy Policy, and any app specific Contact Info

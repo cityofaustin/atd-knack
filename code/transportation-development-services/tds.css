@@ -647,6 +647,10 @@ a.ang-link:hover {color: #367DB7;}
 #kn-scene_831 .kn-back-link {
   display: none;
 }
+/*TDA Development Assessment Service Page*/
+#kn-scene_1120 .kn-back-link {
+  display: none;
+}
 
 /*************************************************/
 /** Remove Back Links for old TIA Determination **/
@@ -929,6 +933,14 @@ a.ang-link:hover {color: #367DB7;}
 }
 
 /******************************************/
+/** Remove Back Links for SWF Assessment **/
+/******************************************/
+/*SWF Assessment Documents Page*/
+#kn-scene_817 .kn-back-link {
+  display: none;
+}
+
+/******************************************/
 /** Remove Back Links for SIF Assessment **/
 /******************************************/
 /*SIF Worksheet Submittal Page*/
@@ -961,10 +973,34 @@ a.ang-link:hover {color: #367DB7;}
 }
 
 /******************************************/
-/** Remove Back Links for SWF Assessment **/
+/** Remove Back Links for TDA Assessment **/
 /******************************************/
-/*SWF Assessment Documents Page*/
-#kn-scene_788 .kn-back-link {
+/*TDA Project Information Page*/
+#kn-scene_1109 .kn-back-link {
+  display: none;
+}
+/*TDA Add Documentation Page*/
+#kn-scene_1110 .kn-back-link {
+  display: none;
+}
+/*TDA Submit Page*/
+#kn-scene_1111 .kn-back-link {
+  display: none;
+}
+/*TDA Confirmation Page*/
+#kn-scene_1112 .kn-back-link {
+  display: none;
+}
+/*TDA Completed Documents Page*/
+#kn-scene_1113 .kn-back-link {
+  display: none;
+}
+/*Edit Information Page*/
+#kn-scene_1114 .kn-back-link {
+  display: none;
+}
+/*Edit Attachments Page*/
+#kn-scene_1115 .kn-back-link {
   display: none;
 }
 
