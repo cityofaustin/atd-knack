@@ -291,6 +291,16 @@ view_1704 td.field_1446 > * {
 }
 
 /*********************************************/
+/******** Add Multiple Attachments  ********/
+/*********************************************/
+div[id^="dropzone-field_"] {
+  border: 2px dashed #A8B2BC;
+  border-radius: 5%;
+  font-weight: 500;
+  background:#F6F8FA;
+}
+
+/*********************************************/
 /******** Header Banner Image Styling ********/
 /*********************************************/
 
