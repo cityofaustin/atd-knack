@@ -1268,7 +1268,7 @@ function initializeDropzone(field,maxFilesLoaded,view) {
     'X-Knack-REST-API-Key': 'knack'
   }
 
-  // Shows a message when 
+  // Shows a message when there is an error with the attachment upload
   function showMessage(err, message) {
     $formConfirmation.show();
     var clazz = err === true ? "is-error" : "success";
