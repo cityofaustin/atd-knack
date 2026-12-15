@@ -1264,7 +1264,8 @@ function initializeDropzone(field,maxFilesLoaded,view) {
   let files = [];
   let knackHeaders = {
     'X-Knack-Application-ID': KNACK_APP_ID,
-    'Authorization': Knack.getUserToken()
+    'Authorization': Knack.getUserToken(),
+    'X-Knack-REST-API-Key': 'knack'
   }
 
   // Shows a message when 
