@@ -1,5 +1,6 @@
 // Setting constant variable to this app URL
 const APP_URL = `https://atd.knack.com/${Knack.app.attributes.slug}`;
+const KNACK_APP_ID = Knack.application_id;
 
 /********************************************/
 /******** COACD Single Sign On Login ********/
@@ -75,7 +76,7 @@ function bigButton(id, view_id, url, fa_icon, button_label, target_blank = false
 /********************************************/
 /************** Small Buttons ***************/
 /********************************************/
-//Create Small Button nested in a block
+// Create Small Button nested in a block
 function smallButton(id, view_id, url, fa_icon, button_label, is_disabled = false, callback = null) {
   const disabledClass = is_disabled ? " small-button-disabled'" : "'";
   const html = `
@@ -1220,40 +1221,6 @@ $(document).on('knack-form-submit.view_5026', function (event, view, data) {
 /***************************************/
 /***** Add multiple attachments ********/
 /***************************************/
-const KNACK_APP_ID = Knack.application_id;
-let fieldIds = ['field_4212']; // The attachment fields to apply dropzone library
-let viewIds = ['view_5067']; // The form view to apply dropzone library
-let maxFilesLoaded = 20; // Maximum amount of files uploaded in dropzone
-
-// Function to run tasks asynchronously but set a limit for it in the array. 
-// Since Knack has a limit on create/update records at the same time at 10.
-function asyncPool(poolLimit, array, iteratorFn) {
-  let i = 0;
-  const ret = [];
-  const executing = [];
-  const enqueue = function() {
-    if (i === array.length) {
-      return Promise.resolve();
-    }
-    const item = array[i++];
-    const p = Promise.resolve().then(() => iteratorFn(item, array));
-    ret.push(p);
-
-    let r = Promise.resolve();
-
-    if (poolLimit <= array.length) {
-      const e = p.then(() => executing.splice(executing.indexOf(e), 1));
-      executing.push(e);
-      if (executing.length >= poolLimit) {
-        r = Promise.race(executing);
-      }
-    }
-    return r.then(() => enqueue());
-  };
-  return enqueue().then(() => Promise.all(ret));
-}
-
-
 // Initialize Dropzone settings
 function initializeDropzone(field,maxFilesLoaded,view) {
   let upurl = `${Knack.api_url}/v1/applications/${KNACK_APP_ID}/assets/file/upload`;
@@ -1264,16 +1231,47 @@ function initializeDropzone(field,maxFilesLoaded,view) {
   let files = [];
   let knackHeaders = {
     'X-Knack-Application-ID': KNACK_APP_ID,
-    'Authorization': Knack.getUserToken()
+    'Authorization': Knack.getUserToken(),
+    'X-Knack-REST-API-Key': 'knack'
+  }
+  $formSubmitBtn.prop('disabled', true); // Default disable submit form
+
+  // Function to run tasks asynchronously but set a limit for it in the array. 
+  // Since Knack has a limit on create/update records at the same time at 10.
+  function asyncPool(poolLimit, array, iteratorFn) {
+    let i = 0;
+    const ret = [];
+    const executing = [];
+    const enqueue = function() {
+      if (i === array.length) {
+        return Promise.resolve();
+      }
+      const item = array[i++];
+      const p = Promise.resolve().then(() => iteratorFn(item, array));
+      ret.push(p);
+
+      let r = Promise.resolve();
+
+      if (poolLimit <= array.length) {
+        const e = p.then(() => executing.splice(executing.indexOf(e), 1));
+        executing.push(e);
+        if (executing.length >= poolLimit) {
+          r = Promise.race(executing);
+        }
+      }
+      return r.then(() => enqueue());
+    };
+    return enqueue().then(() => Promise.all(ret));
   }
 
-  // Shows a message when 
+  // Shows a message when there is an error with the attachment upload
   function showMessage(err, message) {
     $formConfirmation.show();
     var clazz = err === true ? "is-error" : "success";
     $formConfirmation.append(`<div class="kn-message ${clazz}"><p>${message}</p></div>`);
     if (err === true) {
       $formConfirmation.find('.kn-form-reload').hide();
+      $('.kn-message.success').hide();
     } else {
       $formConfirmation.find('.kn-form-reload').show();
     }
@@ -1281,7 +1279,7 @@ function initializeDropzone(field,maxFilesLoaded,view) {
 
 
   // See Configuration options - https://docs.dropzone.dev/configuration/basics/configuration-options
-  let dz = new Dropzone(`div#dropzone-${field}`, 
+  let dz = new Dropzone(`button#dropzone-${field}`, 
     { 
       url: upurl, 
       headers: knackHeaders, 
@@ -1290,24 +1288,29 @@ function initializeDropzone(field,maxFilesLoaded,view) {
       maxFiles: maxFilesLoaded,
       dictDefaultMessage: `Drop files here or upload. Maximum ${maxFilesLoaded} files.
       <br><br><i class="fa fa-cloud-upload fa-3x"></i>`,
-      timeout: null,
-    });
-
-  // Check for following conditions
-  dz.on("addedfile", function(file) { $formSubmitBtn.prop('disabled', true);});
-  dz.on("removedfile", function(file) { 
-    files = files.filter(file => file.name != file.name);
-    if (files.length > 0) {
-      $formSubmitBtn.prop('disabled', false);
+      timeout: null
     }
+  );
+
+  dz.on("removedfile", function(file) { 
+    files = files.filter(f => f !== file);
   });
-  dz.on("maxfilesexceeded", function(file) { this.file(file); });
+
+  dz.on("maxfilesexceeded", function(file) { 
+    this.removeFile(file);
+    files = files.filter(f => f !== file);
+    showMessage(true,`Unable to add ${file.name} due to maximum files exceeded.`)
+  });
+
   dz.on("success", function(file, responseText, e) {
     file['responseText'] = responseText;
     files.push(file);
-    $formSubmitBtn.prop('disabled', false);
-    dz.on("queuecomplete", function(file) { $formSubmitBtn.prop('disabled', false); });
   });
+
+  dz.on("queuecomplete", function(file) { 
+    $formSubmitBtn.prop('disabled', false);
+  });
+
   // Handle form submission
   $formSubmitBtn.on('click', function(event) {
     event.preventDefault();
@@ -1351,7 +1354,6 @@ function initializeDropzone(field,maxFilesLoaded,view) {
         let errMsg = "Unknown Error";
         if (json && json.errors) {
           errMsg = json.errors.reduce((acc, cur) => acc + `<p>${cur.message}</p>`, "");
-          console.log
         }
         console.log(errMsg)
         rej(errMsg);
@@ -1365,7 +1367,7 @@ function initializeDropzone(field,maxFilesLoaded,view) {
       .then(() => { 
         console.log("success");
         $form.hide();
-        history.back();
+        history.back(); // Return to parent page
       })
       .catch((errors) => { 
         log("errors"); 
@@ -1373,12 +1375,15 @@ function initializeDropzone(field,maxFilesLoaded,view) {
         $formSubmitBtn.removeClass("is-loading");
         Knack.hideSpinner();
         showMessage(true, errors);
-        $formSubmitBtn.prop('disabled', false);
+        //$formSubmitBtn.prop('disabled', false); // Should this be enabled?
       });
   }); 
 }
 
 $(document).on(`knack-view-render.form`, function (event,view,data) {
+  let fieldIds = ['field_4212'];  // The attachment fields to apply dropzone library
+  let viewIds = ['view_5067'];    // The form view to apply dropzone library
+  let maxFilesLoaded = 20;        // Maximum amount of files uploaded in dropzone
   let currentViewId = view.key;
   // Go through a list of field Ids
   fieldIds.forEach((fieldId) => {
@@ -1391,8 +1396,9 @@ $(document).on(`knack-view-render.form`, function (event,view,data) {
       });
       let $fileInputBtn=$(`#kn-input-${fieldId} input[type=file]`);
       $fileInputBtn.prop("multiple", true);
-      $fileInputBtn.after(`<div id="dropzone-${fieldId}" class="dropzone dropzone-knack" />`);
-      $fileInputBtn.hide();
+      $fileInputBtn.after(`<button id="dropzone-${fieldId}" class="dropzone dropzone-knack" type="button" />`);
+      $fileInputBtn.hide(); // Hide Knack's classic attach file
     }
   });
 });
+
