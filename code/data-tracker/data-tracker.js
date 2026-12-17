@@ -1,5 +1,6 @@
 // Setting constant variable to this app URL
 const APP_URL = `https://atd.knack.com/${Knack.app.attributes.slug}`;
+const KNACK_APP_ID = Knack.application_id;
 
 /********************************************/
 /******** COACD Single Sign On Login ********/
@@ -75,7 +76,7 @@ function bigButton(id, view_id, url, fa_icon, button_label, target_blank = false
 /********************************************/
 /************** Small Buttons ***************/
 /********************************************/
-//Create Small Button nested in a block
+// Create Small Button nested in a block
 function smallButton(id, view_id, url, fa_icon, button_label, is_disabled = false, callback = null) {
   const disabledClass = is_disabled ? " small-button-disabled'" : "'";
   const html = `
@@ -1216,3 +1217,188 @@ function refreshView(viewKey) {
 $(document).on('knack-form-submit.view_5026', function (event, view, data) {
   refreshView('view_2359');
 });
+
+/***************************************/
+/***** Add multiple attachments ********/
+/***************************************/
+// Initialize Dropzone settings
+function initializeDropzone(field,maxFilesLoaded,view) {
+  let upurl = `${Knack.api_url}/v1/applications/${KNACK_APP_ID}/assets/file/upload`;
+  let scene = Knack.router.current_scene_key;
+  let $form = $(`#${view} form`);
+  let $formConfirmation = $(`#${view} .kn-form-confirmation`);
+  let $formSubmitBtn = $(`#${view} .kn-submit button[type=submit]`);
+  let files = [];
+  let knackHeaders = {
+    'X-Knack-Application-ID': KNACK_APP_ID,
+    'Authorization': Knack.getUserToken(),
+    'X-Knack-REST-API-Key': 'knack'
+  }
+  $formSubmitBtn.prop('disabled', true); // Default disable submit form
+
+  // Function to run tasks asynchronously but set a limit for it in the array. 
+  // Since Knack has a limit on create/update records at the same time at 10.
+  function asyncPool(poolLimit, array, iteratorFn) {
+    let i = 0;
+    const ret = [];
+    const executing = [];
+    const enqueue = function() {
+      if (i === array.length) {
+        return Promise.resolve();
+      }
+      const item = array[i++];
+      const p = Promise.resolve().then(() => iteratorFn(item, array));
+      ret.push(p);
+
+      let r = Promise.resolve();
+
+      if (poolLimit <= array.length) {
+        const e = p.then(() => executing.splice(executing.indexOf(e), 1));
+        executing.push(e);
+        if (executing.length >= poolLimit) {
+          r = Promise.race(executing);
+        }
+      }
+      return r.then(() => enqueue());
+    };
+    return enqueue().then(() => Promise.all(ret));
+  }
+
+  // Shows a message when there is an error with the attachment upload
+  function showMessage(err, message) {
+    $formConfirmation.show();
+    var clazz = err === true ? "is-error" : "success";
+    $formConfirmation.append(`<div class="kn-message ${clazz}"><p>${message}</p></div>`);
+    if (err === true) {
+      $formConfirmation.find('.kn-form-reload').hide();
+      $('.kn-message.success').hide();
+    } else {
+      $formConfirmation.find('.kn-form-reload').show();
+    }
+  }
+
+
+  // See Configuration options - https://docs.dropzone.dev/configuration/basics/configuration-options
+  let dz = new Dropzone(`button#dropzone-${field}`, 
+    { 
+      url: upurl, 
+      headers: knackHeaders, 
+      paramName: 'files', 
+      addRemoveLinks: true,
+      maxFiles: maxFilesLoaded,
+      dictDefaultMessage: `Drop files here or upload. Maximum ${maxFilesLoaded} files.
+      <br><br><i class="fa fa-cloud-upload fa-3x"></i>`,
+      timeout: null
+    }
+  );
+
+  dz.on("removedfile", function(file) { 
+    files = files.filter(f => f !== file);
+  });
+
+  dz.on("maxfilesexceeded", function(file) { 
+    this.removeFile(file);
+    files = files.filter(f => f !== file);
+    showMessage(true,`Unable to add ${file.name} due to maximum files exceeded.`)
+  });
+
+  dz.on("success", function(file, responseText, e) {
+    file['responseText'] = responseText;
+    files.push(file);
+  });
+
+  dz.on("queuecomplete", function(file) { 
+    $formSubmitBtn.prop('disabled', false);
+  });
+
+  // Handle form submission
+  $formSubmitBtn.on('click', function(event) {
+    event.preventDefault();
+
+    // Show progress and prevent an impatient click
+    Knack.showSpinner();
+    $formSubmitBtn.addClass("is-loading");
+    $formSubmitBtn.prop('disabled', true); 
+
+    // Grab all other data items from the form into a simple key-value object
+    let formData = $form.serializeArray().reduce(function (output, value) {
+        let field = value.name.split('-').pop(); // Not sure why but multichoice does `view_id-field_id`
+        output[field] = value.value
+        return output
+    }, {});
+
+    let targetUrl = `${Knack.api_url}/v1/pages/${scene}/views/${view}/records`
+
+    const upload = file => new Promise((res, rej) => {
+      // Add the one file we are submitting to the existing form data
+      formDataClone = { ...formData };
+      formDataClone[field] = file.responseText.id;
+
+      let jqXHR = $.ajax({
+        type: 'POST',
+        url: targetUrl,
+        headers: knackHeaders,
+        data: formDataClone,
+        enctype: 'multipart/form-data'
+        }); 
+
+      // Mark uploaded file with record created
+      jqXHR.done(() => {
+        file['knackRecordCreated'] = true;
+        res();
+      });
+
+      jqXHR.fail((xhr, textStatus, errorThrown) => {
+        console.log(textStatus, "jqxhr failed")
+        let json = JSON.parse(xhr.responseText);
+        let errMsg = "Unknown Error";
+        if (json && json.errors) {
+          errMsg = json.errors.reduce((acc, cur) => acc + `<p>${cur.message}</p>`, "");
+        }
+        console.log(errMsg)
+        rej(errMsg);
+      });
+    });
+
+    $formConfirmation.find('.kn-message').remove();
+    $form.find('.kn-message').remove();
+    $formConfirmation.hide();
+    asyncPool(2, files, upload)
+      .then(() => { 
+        console.log("success");
+        $form.hide();
+        history.back(); // Return to parent page
+      })
+      .catch((errors) => { 
+        log("errors"); 
+        console.log(errors);
+        $formSubmitBtn.removeClass("is-loading");
+        Knack.hideSpinner();
+        showMessage(true, errors);
+        //$formSubmitBtn.prop('disabled', false); // Should this be enabled?
+      });
+  }); 
+}
+
+$(document).on(`knack-view-render.form`, function (event,view,data) {
+  let fieldIds = ['field_4212'];  // The attachment fields to apply dropzone library
+  let viewIds = ['view_5067'];    // The form view to apply dropzone library
+  let maxFilesLoaded = 20;        // Maximum amount of files uploaded in dropzone
+  let currentViewId = view.key;
+  // Go through a list of field Ids
+  fieldIds.forEach((fieldId) => {
+    // If this field exists on this form and is in the list of view Ids
+    if ($(`[name="${fieldId}"]`).length && viewIds.includes(currentViewId)) {
+      LazyLoad.css('https://cdnjs.cloudflare.com/ajax/libs/dropzone/5.7.2/dropzone.min.css', function () {});
+      LazyLoad.js(['https://cdnjs.cloudflare.com/ajax/libs/dropzone/5.7.2/min/dropzone.min.js'], function () {
+        Dropzone.autoDiscover = false;
+        initializeDropzone(fieldId,maxFilesLoaded,currentViewId);
+      });
+      let $fileInputBtn=$(`#kn-input-${fieldId} input[type=file]`);
+      $fileInputBtn.prop("multiple", true);
+      $fileInputBtn.after(`<button id="dropzone-${fieldId}" class="dropzone dropzone-knack" type="button" />`);
+      $fileInputBtn.hide(); // Hide Knack's classic attach file
+    }
+  });
+});
+
