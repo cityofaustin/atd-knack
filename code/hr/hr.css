@@ -236,3 +236,70 @@ img.knHeader__logo-image {
     max-width: 800px !important;
   }
 }
+
+/******************************************/
+/** Big Buttons – Menu View (Classic) *****/
+/******************************************/
+/* This turns links in a menu view into big buttons, improving visiblity and navigation */
+/* To add views: find-and-replace "#view_1847" with "#view_1847, #view_1900" etc */
+
+/* Button */
+:is(#view_1847) :is(.kn-button, .kn-action-button) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75em;
+  box-sizing: border-box;
+  width: min(100%, 20em);
+  height: auto;
+  margin: 0 0 15px 0;
+  padding: 20px;
+  font-size: 2.5em;
+  line-height: 1.2;
+  white-space: normal;
+  color: #22254E;
+  background-color: #fff;
+  border: none;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+/* Icon: span.icon > i.fa */
+:is(#view_1847) :is(.kn-button, .kn-action-button) :is(.icon, .fa, [class*="fa-"]):not(.icon *) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  min-width: 1em;
+  margin: 0;
+  font-size: inherit;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+/* Hover/focus: left bar in the text color + lift */
+:is(#view_1847) :is(.kn-button, .kn-action-button):is(:hover, :focus-visible) {
+  color: #22254E;
+  background-color: #EEF0FF;
+  box-shadow: inset 6px 0 0 0 currentColor, 0 4px 8px rgba(0, 0, 0, 0.25);
+  transform: translateY(-1px);
+  text-decoration: none;
+}
+
+/* Keyboard focus outline */
+:is(#view_1847) :is(.kn-button, .kn-action-button):focus-visible {
+  outline: 3px solid #6B70D6;
+  outline-offset: 3px;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  :is(#view_1847) :is(.kn-button, .kn-action-button) {
+    transition: none;
+    transform: none !important;
+  }
+}
